@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Japan Travel Planner — Final</title>
+<style>
+:root{--bg:#f5f7fb;--panel:#fff;--line:#dfe4ec;--text:#172033;--muted:#6c7688;--accent:#2563eb;--accent2:#eaf2ff;--danger:#dc2626;--warn:#d97706;--fixed:#eef2f7;--shadow:0 8px 28px rgba(20,30,55,.08)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 11px;color:var(--text)}
+button:hover{background:#f7f9fc}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.danger{color:var(--danger)}
+header{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px;position:sticky;top:0;z-index:20}
+.brand{font-weight:800;font-size:18px;margin-right:10px;white-space:nowrap}.top-fields{display:flex;gap:7px;align-items:center;flex:1}.top-fields input{height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px}.top-fields .name{width:220px}.top-fields .date{width:145px}.top-fields .people{width:90px}
+.actions{display:flex;gap:6px}
+.layout{display:grid;grid-template-columns:300px minmax(430px,1fr) minmax(400px,40%);height:calc(100vh - 66px)}
+aside,.main,.map-wrap{min-width:0}.left{border-right:1px solid var(--line);background:#fff;overflow:auto;padding:14px}.main{overflow:auto;padding:16px}.map-wrap{border-left:1px solid var(--line);position:relative;background:#e8edf3}.map{position:absolute;inset:0}.map-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#667085;padding:30px;background:linear-gradient(135deg,#eef3f8,#dce5ef)}
+.map-placeholder b{display:block;color:#344054;font-size:18px;margin-bottom:7px}.map-controls{position:absolute;top:12px;left:12px;z-index:4;display:flex;gap:6px}
+.section{margin-bottom:18px}.section h3{font-size:13px;margin:0 0 8px;color:#475467}.days{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.day-btn{padding:9px 4px;font-weight:700}.day-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.search-row{display:flex;gap:6px}.search-row input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px}.search-results,.candidate-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}.result,.candidate{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.result{cursor:pointer}.result:hover{border-color:#9bb8ee;background:#f8fbff}.small{font-size:12px;color:var(--muted)}.candidate{display:grid;grid-template-columns:1fr auto;gap:7px}.candidate[draggable=true]{cursor:grab}.drop-slot{height:18px;border:1px dashed transparent;border-radius:8px;margin:0 8px;transition:.12s}.drop-slot.active{height:34px;border-color:var(--accent);background:var(--accent2)}.candidate-fields{display:flex;gap:6px;align-items:center;margin-top:6px}.candidate-fields input{width:105px;border:1px solid var(--line);border-radius:7px;padding:4px 6px;font-size:12px}.event.fixed{border-style:solid;border-color:#aab5c5}.event-actions button{padding:6px 8px;font-size:12px}.candidate-title{font-weight:700}.tag{display:inline-block;font-size:11px;padding:2px 6px;border-radius:999px;background:#f1f5f9;color:#475467;margin-left:4px}.empty{padding:20px 8px;color:var(--muted);text-align:center;border:1px dashed var(--line);border-radius:10px}
+.day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.day-title{font-size:22px;font-weight:800}.sub{color:var(--muted);font-size:13px}.timeline{display:flex;flex-direction:column;gap:8px;min-height:120px}
+.event{display:grid;grid-template-columns:74px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff;padding:11px 12px;box-shadow:0 2px 5px rgba(20,30,55,.03)}.event.fixed{background:var(--fixed)}.event.dragging{opacity:.45}.event.drop-target{outline:2px dashed var(--accent)}
+.time{font-weight:800;font-variant-numeric:tabular-nums}.event-title{font-weight:750}.event-meta{font-size:12px;color:var(--muted);margin-top:3px}.event-actions{display:flex;gap:5px}.lock{font-size:11px;color:#667085;margin-left:5px}.conflict{margin-top:10px;padding:10px 12px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:13px}.transit-box{margin-top:7px;padding:8px 10px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe}.transit-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.transit-actions label{font-size:12px;color:#475467}.transit-minutes{width:70px;border:1px solid var(--line);border-radius:7px;padding:5px 6px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px}.stat b{display:block;font-size:16px}.stat span{font-size:11px;color:var(--muted)}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.42);display:none;align-items:center;justify-content:center;z-index:100}.modal{width:min(720px,92vw);max-height:88vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:18px}.modal h2{margin:0 0 14px}.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form .full{grid-column:1/-1}.form label{font-size:12px;color:#475467;display:block;margin-bottom:4px}.form input,.form textarea,.form select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px}.form textarea{min-height:80px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:15px}.notice{padding:10px;background:#f8fafc;border:1px solid var(--line);border-radius:9px;font-size:13px;margin:10px 0}.api-status{font-size:12px;color:var(--muted);margin-top:6px}
+@media(max-width:1100px){.layout{grid-template-columns:270px 1fr}.map-wrap{display:none}}
+@media(max-width:760px){header{height:auto;flex-wrap:wrap;padding:10px}.layout{height:auto;grid-template-columns:1fr}.left{border-right:0;border-bottom:1px solid var(--line)}.top-fields{order:3;flex-basis:100%;overflow:auto}.actions{margin-left:auto}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🇯🇵 Japan Travel Planner</div>
+  <div class="top-fields">
+    <input id="tripName" class="name" placeholder="여행 이름">
+    <input id="startDate" class="date" type="date">
+    <input id="people" class="people" type="number" min="1" placeholder="인원">
+  </div>
+  <div class="actions">
+    <button onclick="openCandidateModal()">＋ 후보지</button>
+    <button id="apiBtn" type="button" aria-label="Google Maps API 설정 열기" title="Google Maps API 키 등록 및 관리">⚙ API</button>
+    <button onclick="saveLocal()">저장</button>
+    <button onclick="exportJson()">백업</button>
+    <button onclick="document.getElementById('importFile').click()">복원</button>
+    <button onclick="print()">인쇄</button>
+    <input id="importFile" type="file" accept=".json" hidden onchange="importJson(event)">
+  </div>
+</header>
+
+<div class="layout">
+<aside class="left">
+  <div class="section">
+    <h3>DAY</h3>
+    <div class="days" id="days"></div>
+  </div>
+
+  <div class="section">
+    <h3>장소 검색</h3>
+    <div class="search-row"><input id="searchInput" placeholder="예: 시로이코이비토 파크" onkeydown="if(event.key==='Enter') searchPlace()"><button class="primary" onclick="searchPlace()">검색</button></div>
+    <div id="searchResults" class="search-results"></div>
+    <div class="api-status" id="apiStatus"></div>
+  </div>
+
+  <div class="section">
+    <h3>후보지 <span class="small">(원하는 위치로 드래그)</span></h3>
+    <div id="candidateList" class="candidate-list"></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="day-head">
+    <div><div class="day-title" id="dayTitle">DAY 1</div><div class="sub" id="dayDate"></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="calculateRoutesForDay()">🧭 이동시간·경로 계산</button><button onclick="addManualEvent()">＋ 직접 일정 추가</button></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="conflicts"></div>
+  <div id="timeline" class="timeline"></div>
+</main>
+
+<section class="map-wrap">
+  <div id="map" class="map"></div>
+  <div id="mapPlaceholder" class="map-placeholder"><div><b>Google Maps</b>API 키를 입력하면 실제 지도가 표시됩니다.<br>사전 등록된 후보지 위치가 도시별로 표시됩니다. API 키가 필요합니다.</div></div>
+  <div class="map-controls">
+    <button onclick="setMapRegion('sapporo')">삿포로 시내</button>
+    <button onclick="setMapRegion('otaru')">오타루</button>
+    <button onclick="setMapRegion('airport')">공항</button>
+    <button onclick="setMapRegion('all')">전체</button>
+    <button onclick="fitMap()">화면 맞춤</button>
+  </div>
+</section>
+</div>
+
+<div id="modalOverlay" class="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+const HOTEL={name:"호텔 비스타 삿포로 오도리",address:"5 Chome-16 Minami 3 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0063, Japan",lat:43.0566,lng:141.3503,region:"sapporo"};
+const AIRPORT={name:"신치토세공항",address:"New Chitose Airport, Bibi, Chitose, Hokkaido, Japan",lat:42.7752,lng:141.6923,region:"airport"};
+const CITY={name:"삿포로 시내",address:"Sapporo, Hokkaido, Japan"};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+let selectedDay=1, map=null, mapMarkers=[], routeRenderer=null, routePolylines=[], routeLineSignature="", geocoder=null, mapRegion="sapporo", geocodeQueue=[], geocodeRunning=false;
+let state={tripName:"삿포로 여행",startDate:"2026-12-28",people:4,apiKey:"",usage:{maps:0,places:0,routes:0},candidates:[],days:{}};
+for(let d=1;d<=4;d++) state.days[d]=[];
+// 여행지 카탈로그 v2. 주소 변경 시 기존 좌표를 폐기하고 일본 내 결과만 다시 저장합니다.
+const LOCATION_CATALOG=[
+ {name:"호텔 비스타 삿포로 오도리",address:"5 Chome-16 Minami 3 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0063, Japan",lat:43.0566,lng:141.3503,region:"sapporo",duration:0,reusable:true,note:"숙소 · 공식 홈페이지 주소 기준"},
+ {name:"신치토세공항",address:"New Chitose Airport, Bibi, Chitose, Hokkaido, Japan",lat:42.7752,lng:141.6923,region:"airport",duration:60},
+ {name:"삿포로역",address:"JR Sapporo Station, 4 Chome Kita 6 Jonishi, Kita Ward, Sapporo, Hokkaido 060-0806, Japan",lat:43.0687,lng:141.3508,region:"sapporo"},
+ {name:"스스키노",address:"Susukino Crossing, Minami 4 Jonishi, Chuo Ward, Sapporo, Hokkaido, Japan",lat:43.0555,lng:141.3535,region:"sapporo"},
+ {name:"오도리공원",address:"Odori Park Nishi 5 Chome, Chuo Ward, Sapporo, Hokkaido, Japan",lat:43.0603,lng:141.3473,region:"sapporo"},
+ {name:"삿포로 TV타워",address:"Sapporo TV Tower, 1 Chome Odorinishi, Chuo Ward, Sapporo, Hokkaido 060-0042, Japan",lat:43.0611,lng:141.3564,region:"sapporo"},
+ {name:"니카상",address:"Nikka Whisky Sign, Minami 4 Jonishi 3 Chome, Chuo Ward, Sapporo, Hokkaido, Japan",lat:43.0558,lng:141.3536,region:"sapporo",duration:15},
+ {name:"다누키코지 상점가",address:"Tanukikoji Shopping Street, Minami 2-3 Jonishi 1-7 Chome, Chuo Ward, Sapporo, Hokkaido, Japan",lat:43.057,lng:141.35,region:"sapporo"},
+ {name:"코코노 스스키노",address:"COCONO SUSUKINO, 4 Chome-1-1 Minami 4 Jonishi, Chuo Ward, Sapporo, Hokkaido 064-0804, Japan",lat:43.0553,lng:141.3533,region:"sapporo"},
+ {name:"니조시장",address:"Nijo Market, Minami 3 Johigashi 1-2 Chome, Chuo Ward, Sapporo, Hokkaido 060-0053, Japan",lat:43.0588,lng:141.358,region:"sapporo"},
+ {name:"삿포로 시계탑",address:"Sapporo Clock Tower, 2 Chome Kita 1 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0001, Japan",lat:43.062,lng:141.353,region:"sapporo"},
+ {name:"홋카이도청 구 본청사",address:"Former Hokkaido Government Office Building, 6 Chome Kita 3 Jonishi, Chuo Ward, Sapporo, Hokkaido, Japan",lat:43.0642,lng:141.346,region:"sapporo"},
+ {name:"삿포로 맥주 박물관",address:"Sapporo Beer Museum, 9 Chome-1-1 Kita 7 Johigashi, Higashi Ward, Sapporo, Hokkaido 065-8633, Japan",lat:43.0716,lng:141.368,region:"sapporo"},
+ {name:"시로이코이비토 파크",address:"Shiroi Koibito Park, 2 Chome-11-36 Miyanosawa 2 Jo, Nishi Ward, Sapporo, Hokkaido 063-0052, Japan",lat:43.088,lng:141.272,region:"sapporo"},
+ {name:"AOAO 삿포로",address:"AOAO SAPPORO, COCONO SUSUKINO, 4 Chome-1-1 Minami 4 Jonishi, Chuo Ward, Sapporo, Hokkaido, Japan",lat:43.0553,lng:141.3533,region:"sapporo"},
+ {name:"모이와산 전망대",address:"Mt. Moiwa Summit Observatory, Fushimi 5 Chome, Chuo Ward, Sapporo, Hokkaido, Japan",lat:43.023,lng:141.322,region:"sapporo"},
+ {name:"JR타워 전망대 T38",address:"JR Tower Observatory T38, 2 Chome-5 Kita 5 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0005, Japan",lat:43.0686,lng:141.3508,region:"sapporo"},
+ {name:"오타루 운하",address:"Otaru Canal, 5 Minatomachi, Otaru, Hokkaido 047-0007, Japan",lat:43.2008,lng:140.9947,region:"otaru"},
+ {name:"오타루역",address:"JR Otaru Station, 2 Chome-22 Inaho, Otaru, Hokkaido 047-0032, Japan",lat:43.1977,lng:140.9939,region:"otaru"},
+ {name:"오타루 오르골당",address:"Otaru Orgel Doh Main Hall, 4-1 Sumiyoshicho, Otaru, Hokkaido 047-0015, Japan",lat:43.1907,lng:141.0021,region:"otaru"},
+ {name:"아사쿠사바시",address:"Asakusabashi Bridge, 5 Minatomachi, Otaru, Hokkaido 047-0007, Japan",lat:43.1985,lng:140.9993,region:"otaru"},
+ {name:"증기시계",address:"Otaru Steam Clock, 4 Sumiyoshicho, Otaru, Hokkaido 047-0015, Japan",lat:43.1908,lng:141.002,region:"otaru"},
+ {name:"오타루 사카이마치 거리",address:"Sakaimachi Street, 6-11 Sakaimachi, Otaru, Hokkaido 047-0027, Japan",lat:43.1932,lng:141.0026,region:"otaru"},
+ {name:"오타루 기타이치 글라스",address:"Kitaichi Glass Sangokan, 7-26 Sakaimachi, Otaru, Hokkaido 047-0027, Japan",lat:43.1913,lng:141.0021,region:"otaru"},
+ {name:"오타루 르타오",address:"LeTAO Main Store, 7-16 Sakaimachi, Otaru, Hokkaido 047-0027, Japan",lat:43.1914,lng:141.0027,region:"otaru"},
+ {name:"KANIZA",address:"Minami 4 Jonishi 2-10-6, Minami 4 Nishi 2 Building 9F, Chuo Ward, Sapporo, Hokkaido 064-0804, Japan",lat:43.0554,lng:141.3544,region:"sapporo",duration:100,note:"かに食べ放題 蟹座札幌 · 9층 · 주소 확인: 南4条西2-10-6 南4西2ビル 9F"}
+];
+function isJapanCoordinate(lat,lng){return Number.isFinite(Number(lat))&&Number.isFinite(Number(lng))&&Number(lat)>=24&&Number(lat)<=46&&Number(lng)>=122&&Number(lng)<=146;}
+// 장소명 표기 차이(TV 타워 / TV타워 / TV Tower)를 같은 장소로 인식합니다.
+function normalizePlaceName(value){
+  return String(value||"").toLowerCase().replace(/\s+/g,"").replace(/[._·()（）-]/g,"").replace(/tvtower/g,"tv타워");
+}
+function findCatalogPlace(place){
+  const target=normalizePlaceName(place?.name||place?.item?.name);
+  if(!target)return null;
+  return LOCATION_CATALOG.find(p=>{
+    const key=normalizePlaceName(p.name);
+    return key===target || (key.includes("tv타워")&&target.includes("tv타워"));
+  })||null;
+}
+// 지역 판별은 region 필드가 없는 예전 저장 데이터도 주소와 장소명으로 보완합니다.
+function getPlaceRegion(place){
+  const explicit=String(place?.region||place?.item?.region||"").toLowerCase();
+  if(explicit==="otaru"||explicit==="airport"||explicit==="sapporo") return explicit;
+  const name=String(place?.name||place?.item?.name||"");
+  const address=String(place?.address||place?.item?.address||"");
+  const value=(name+" "+address).toLowerCase();
+  if(/otaru|小樽|오타루/.test(value)) return "otaru";
+  if(/new chitose|chitose|新千歳|千歳|신치토세|공항/.test(value)) return "airport";
+  return "sapporo";
+}
+function mergeLocationCatalog(){
+  state.candidates=state.candidates||[];
+  LOCATION_CATALOG.forEach(p=>{
+    const found=state.candidates.find(c=>c.name===p.name);
+    if(found){if(found.catalogVersion!==3||found.address!==p.address){found.lat=p.lat;found.lng=p.lng;found.geoStatus="좌표 내장";found.geocodedAddress=p.address;}else if(!isJapanCoordinate(found.lat,found.lng)){found.lat=p.lat;found.lng=p.lng;found.geoStatus="좌표 내장";}found.address=p.address;found.region=p.region;found.reusable=!!p.reusable;found.catalog=true;found.catalogVersion=3;}
+    else state.candidates.push({id:uid(),...p,placeId:"",visitTime:"",catalog:true,catalogVersion:3,createdAt:Date.now()});
+  });
+}
+function makeFixed(name,opts={}){return {id:uid(),name,placeId:opts.placeId||"",lat:opts.lat??null,lng:opts.lng??null,address:opts.address||"",note:opts.note||"",duration:opts.duration||0,start:opts.start||"",fixed:true,system:true,candidateId:null,mode:opts.mode||"자동"}}
+function defaultState(){
+  state.days={1:[],2:[],3:[],4:[]}; state.candidates=[];
+  addCandidateFromPlace({...HOTEL,placeId:"",region:"sapporo",note:"숙소 위치 참고용 후보지",duration:0},false);
+}
+function addCandidateFromPlace(p,render=true){
+  const key=p.placeId||((p.name||"").trim().toLowerCase()+"|"+(p.address||"").trim().toLowerCase());
+  if(state.candidates.some(c=>(c.placeId||((c.name||"").trim().toLowerCase()+"|"+(c.address||"").trim().toLowerCase()))===key)) return null;
+  const c={id:uid(),name:p.name,address:p.address||"",placeId:p.placeId||"",lat:p.lat??null,lng:p.lng??null,note:p.note||"",duration:Number(p.duration??60),visitTime:p.visitTime||"",region:p.region||"sapporo",catalog:!!p.catalog,createdAt:Date.now()};
+  state.candidates.push(c); if(render) renderAll(); return c;
+}
+function init(){
+  const saved=localStorage.getItem("japanPlannerFinal");
+  if(saved){try{state=JSON.parse(saved)}catch(e){defaultState()}}
+  if(!state.days||Object.keys(state.days).length!==4) defaultState();
+  state.candidates=(state.candidates||[]).map(c=>({...c,visitTime:c.visitTime||"",...(c.lat!=null&&!isJapanCoordinate(c.lat,c.lng)?{lat:null,lng:null,geoStatus:"좌표 오류 - 재확인 필요"}:{})}));mergeLocationCatalog();const catalogByName=new Map(LOCATION_CATALOG.map(p=>[p.name,p]));Object.keys(state.days||{}).forEach(d=>{state.days[d]=(state.days[d]||[]).filter(e=>!e.system);state.days[d].forEach(e=>{if(e.preferredTime===undefined)e.preferredTime="";const known=catalogByName.get(e.name);if(known){e.lat=known.lat??e.lat;e.lng=known.lng??e.lng;e.address=e.address||known.address;e.region=known.region;e.geoStatus="좌표 내장";}else if(e.lat!=null&&!isJapanCoordinate(e.lat,e.lng)){e.lat=null;e.lng=null;e.geoStatus="좌표 오류 - 재확인 필요";}})});
+  document.getElementById("tripName").value=state.tripName||"";
+  document.getElementById("startDate").value=state.startDate||"";
+  document.getElementById("people").value=state.people||4;
+  renderAll(); updateApiStatus(); localStorage.setItem("japanPlannerFinal",JSON.stringify(state)); loadGoogle();
+}
+function renderAll(){renderDays();renderCandidates();renderDay();updateApiStatus()}
+function renderDays(){
+  const el=document.getElementById("days");el.innerHTML="";
+  for(let d=1;d<=4;d++){const b=document.createElement("button");b.className="day-btn"+(d===selectedDay?" active":"");b.textContent="DAY "+d;b.onclick=()=>{selectedDay=d;renderAll()};el.appendChild(b)}
+}
+function renderCandidates(){
+  const el=document.getElementById("candidateList");el.innerHTML="";
+  if(!state.candidates.length){el.innerHTML='<div class="empty">후보지가 없습니다.<br>검색하거나 직접 등록해 보세요.</div>';return}
+  state.candidates.forEach(c=>{
+    const x=document.createElement("div");x.className="candidate";x.draggable=true;x.dataset.id=c.id;
+    x.ondragstart=e=>{e.dataTransfer.setData("candidateId",c.id);e.dataTransfer.effectAllowed="copy"};
+    x.innerHTML=`<div><div class="candidate-title">${esc(c.name)} <span class="tag">체류 ${Number(c.duration||60)}분</span></div><div class="small">${esc(c.address||"주소 미등록")}</div>${c.visitTime?`<div class="small">희망 방문 ${esc(c.visitTime)}</div>`:""}${c.note?`<div class="small">${esc(c.note)}</div>`:""}</div><div><button onclick="editCandidate('${c.id}')">수정</button><button class="danger" onclick="removeCandidate('${c.id}')">×</button></div>`;
+    el.appendChild(x);
+  });
+}
+function renderDay(){
+  const d=selectedDay, events=state.days[d]||[];
+  document.getElementById("dayTitle").textContent="DAY "+d;
+  document.getElementById("dayDate").textContent=dayDate(d);
+  const tl=document.getElementById("timeline");tl.innerHTML="";
+  const addSlot=(index)=>{const slot=document.createElement("div");slot.className="drop-slot";slot.dataset.index=index;slot.title="여기에 후보지/일정 놓기";slot.ondragover=e=>{e.preventDefault();slot.classList.add("active")};slot.ondragleave=()=>slot.classList.remove("active");slot.ondrop=e=>{e.preventDefault();slot.classList.remove("active");const cid=e.dataTransfer.getData("candidateId"),eid=e.dataTransfer.getData("eventId");if(cid)addCandidateToDay(cid,d,index);else if(eid)reorderEvent(eid,d,index)};tl.appendChild(slot)};
+  if(!events.length){tl.innerHTML='<div class="empty">아직 일정이 없습니다.<br>왼쪽 후보지를 이곳으로 드래그하세요.</div>';tl.ondragover=e=>e.preventDefault();tl.ondrop=e=>{e.preventDefault();const cid=e.dataTransfer.getData("candidateId");if(cid)addCandidateToDay(cid,d,0)};renderStats(events);renderConflicts(events);drawMap(events);return}
+  events.forEach((ev,i)=>{
+    addSlot(i);
+    const x=document.createElement("div");x.className="event"+(ev.fixed?" fixed":"");x.draggable=!ev.fixed;x.dataset.id=ev.id;
+    if(!ev.fixed){x.ondragstart=e=>{e.dataTransfer.setData("eventId",ev.id);e.dataTransfer.effectAllowed="move";x.classList.add("dragging")};x.ondragend=()=>x.classList.remove("dragging")}
+    x.ondragover=e=>{e.preventDefault();x.classList.add("drop-target")};x.ondragleave=()=>x.classList.remove("drop-target");
+    x.ondrop=e=>{e.preventDefault();x.classList.remove("drop-target");const eid=e.dataTransfer.getData("eventId"),cid=e.dataTransfer.getData("candidateId");if(cid)addCandidateToDay(cid,d,i);else if(eid)reorderEvent(eid,d,i)};
+    const prev=events[i-1];
+    const transitInfo=ev.mode==="대중교통" && prev ? `<div class="transit-box"><div class="event-meta">🚃 Google Maps에서 실제 대중교통 경로를 확인한 뒤 이동시간을 입력하세요.</div><div class="transit-actions"><button onclick="openTransitMap('${prev.id}','${ev.id}')">🗺️ Google Maps 경로 확인</button><label>이동 <input class="transit-minutes" type="number" min="0" step="1" value="${Number(ev.travelMinutes||0)}" onchange="setTransitMinutes('${ev.id}',this.value)"> 분</label></div></div>` : "";
+    x.innerHTML=`<div class="time">${esc(ev.start||"--:--")}</div><div><div class="event-title">${esc(ev.name)} ${ev.fixed?'<span class="lock">🔒 고정</span>':'<span class="lock">이동 가능</span>'}</div><div class="event-meta">${ev.duration?`체류 ${ev.duration}분 · `:""}${esc(ev.mode||"자동")} ${ev.address?`· ${esc(ev.address)}`:""}</div>${ev.travelMinutes?`<div class="event-meta">이동 ${Number(ev.travelMinutes)}분${ev.routeDistanceMeters?` · ${(ev.routeDistanceMeters/1000).toFixed(1)}km`:""}${ev.routeMode?` · ${ev.routeMode==="WALKING"?"도보":ev.routeMode==="TRANSIT"?"대중교통":ev.routeMode==="DRIVING"?"자동차":ev.routeMode}`:""} ${ev.routeNote?`· ${esc(ev.routeNote)}`:""}</div>`:""}${transitInfo}${ev.note?`<div class="event-meta">${esc(ev.note)}</div>`:""}</div><div class="event-actions"><button onclick="toggleFixed('${ev.id}')">${ev.fixed?"🔓 해제":"🔒 고정"}</button><button onclick="editEvent('${ev.id}')">수정</button>${!ev.system?`<button class="danger" onclick="deleteEvent('${ev.id}')">삭제</button>`:""}</div>`;
+    tl.appendChild(x);
+  });
+  addSlot(events.length);
+  renderStats(events);renderConflicts(events);drawMap(events);
+}
+function renderStats(events){
+  let travel=0,stay=0;events.forEach(e=>{stay+=Number(e.duration||0);if(e.routeCalculated|| (e.mode&&e.mode!=="자동"))travel+=Number(e.travelMinutes||0)});
+  document.getElementById("stats").innerHTML=[
+    ["일정",events.length+"개"],["체류",stay+"분"],["이동",travel+"분"],["예상 API",estimateCalls(events)]
+  ].map(x=>`<div class="stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
+}
+function estimateCalls(events){return `M${events.length} · P${events.filter(e=>e.placeId).length} · R${Math.max(0,events.length-1)}`}
+function renderConflicts(events){
+  const fixed=events.filter(e=>e.fixed&&e.start).sort((a,b)=>toMin(a.start)-toMin(b.start));
+  const out=[];
+  for(let i=0;i<events.length;i++){
+    const e=events[i];if(!e.start)continue;
+    const end=toMin(e.start)+Number(e.duration||0);
+    const next=events[i+1];if(next&&next.start&&end>toMin(next.start))out.push(`⚠️ <b>${esc(e.name)}</b>의 종료 시각이 다음 일정 <b>${esc(next.name)}</b>보다 늦습니다.`);
+  }
+  fixed.forEach(f=>{const idx=events.indexOf(f);if(idx<0)return;for(let i=idx-1;i>=0;i--){const e=events[i];if(e.start&&toMin(e.start)+Number(e.duration||0)>toMin(f.start))out.push(`⚠️ 고정 일정 <b>${esc(f.name)}</b>에 맞추기 어렵습니다. 앞 일정의 체류/이동 시간을 확인하세요.`);break}});
+  document.getElementById("conflicts").innerHTML=out.length?'<div class="conflict">'+[...new Set(out)].join("<br>")+"</div>":"";
+}
+function isReusableHotelCandidate(candidate){
+  const name=String(candidate?.name||"").replace(/\s/g,"").toLowerCase();
+  return candidate?.reusable===true || name==="호텔비스타삿포로오도리" || name==="hotelvistasapporoodori";
+}
+function addCandidateToDay(cid,d,index=null){
+  const c=state.candidates.find(x=>x.id===cid);if(!c)return;
+  // 호텔은 여러 날짜/일정에서 반복 사용할 수 있도록 후보지 목록에 남겨둡니다.
+  if(!isReusableHotelCandidate(c)) state.candidates=state.candidates.filter(x=>x.id!==cid);
+  const known=findCatalogPlace(c);
+  const ev={...c,...(known?{lat:known.lat,lng:known.lng,region:known.region,address:c.address||known.address}:{}),id:uid(),candidateId:c.id,fixed:false,system:false,start:c.visitTime||"",preferredTime:c.visitTime||"",mode:"자동",travelMinutes:0};
+  const arr=state.days[d]||[];if(index==null)arr.push(ev);else arr.splice(Math.max(0,Math.min(index,arr.length)),0,ev);
+  state.days[d]=arr;reflowDay(d);saveLocal(true);renderAll();
+}
+function reorderEvent(eid,d,index){
+  const arr=state.days[d],from=arr.findIndex(x=>x.id===eid);if(from<0)return;
+  if(arr[from].fixed){alert("고정된 일정입니다. 먼저 고정 해제해 주세요.");return}
+  const [e]=arr.splice(from,1);if(from<index)index--;arr.splice(Math.max(0,Math.min(index,arr.length)),0,e);reflowDay(d);saveLocal(true);renderAll();
+}
+function toggleFixed(id){const e=state.days[selectedDay].find(x=>x.id===id);if(!e)return;e.fixed=!e.fixed;reflowDay(selectedDay);saveLocal(true);renderAll()}
+
+function deleteEvent(id){
+  const arr=state.days[selectedDay],i=arr.findIndex(e=>e.id===id);if(i<0)return;
+  const e=arr[i];if(e.fixed){alert("고정 일정은 삭제할 수 없습니다.");return}
+  arr.splice(i,1);
+  const exists=state.candidates.some(c=>c.id===e.candidateId||((c.placeId||"")&&c.placeId===e.placeId));
+  if(!exists){state.candidates.push({id:e.candidateId||uid(),name:e.name,address:e.address||"",placeId:e.placeId||"",lat:e.lat??null,lng:e.lng??null,note:e.note||"",duration:Number(e.duration||60),visitTime:e.preferredTime||"",createdAt:Date.now()})}
+  saveLocal(true);renderAll();
+}
+function reflowDay(d){
+  const arr=state.days[d];let cursor=null,prev=null;
+  for(let i=0;i<arr.length;i++){
+    const e=arr[i];
+    if(e.fixed&&e.start){cursor=toMin(e.start)+Number(e.duration||0);prev=e;continue}
+    let travel=0;
+    if(prev){
+      if(e.mode==="대중교통") travel=Number(e.travelMinutes||0);
+      else if(e.routeCalculated) travel=Number(e.travelMinutes||0);
+      else if(prev.lat!=null&&e.lat!=null&&prev.lng!=null&&e.lng!=null){const dist=haversine(prev.lat,prev.lng,e.lat,e.lng);travel=Math.max(5,Math.round(dist/25*60));}
+      else travel=15;
+    }
+    e.travelMinutes=travel;
+    const earliest=(cursor==null?toMin(e.start||"09:00"):cursor+travel);
+    const preferred=e.preferredTime||e.visitTime||"";
+    const target=preferred?Math.max(earliest,toMin(preferred)):earliest;
+    e.start=minToTime(target);cursor=target+Number(e.duration||0);prev=e;
+  }
+}
+
+
+function getTripDayDate(day){
+  const base=new Date((state.startDate||"2026-12-28")+"T00:00:00Z");
+  base.setUTCDate(base.getUTCDate()+Number(day||1)-1);
+  return base;
+}
+function makeJapanDate(day,time){
+  const t=/^(\d{1,2}):(\d{2})$/.exec(String(time||""));
+  if(!t)return null;
+  const base=getTripDayDate(day);
+  const hour=Number(t[1]),minute=Number(t[2]);
+  // 일본 표준시(JST, UTC+9)를 절대 시각으로 변환합니다.
+  return new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),base.getUTCDate(),hour-9,minute,0));
+}
+function getDepartureTimeForRoute(prev,day){
+  const start=prev?.start||"";
+  if(!start)return null;
+  const startDate=makeJapanDate(day,start);
+  if(!startDate)return null;
+  startDate.setUTCMinutes(startDate.getUTCMinutes()+Number(prev.duration||0));
+  return startDate;
+}
+function formatRouteError(err){
+  const raw=err?.message||err?.status||String(err||"알 수 없는 오류");
+  return String(raw).replace(/\s+/g," ").trim().slice(0,260);
+}
+
+function getPlaceForMaps(e){
+  if(!e)return "";
+  // 주소가 있으면 장소명을 잘못 인식할 가능성이 낮고, 좌표도 최후의 fallback으로 사용합니다.
+  return e.address||e.name||((e.lat!=null&&e.lng!=null)?`${e.lat},${e.lng}`:"");
+}
+function googleMapsTransitUrl(origin,destination){
+  const params=new URLSearchParams();
+  params.set("api","1");
+  params.set("origin",getPlaceForMaps(origin));
+  params.set("destination",getPlaceForMaps(destination));
+  params.set("travelmode","transit");
+  const opid=origin?.googlePlaceId||origin?.placeId||"";
+  const dpid=destination?.googlePlaceId||destination?.placeId||"";
+  if(opid)params.set("origin_place_id",opid);
+  if(dpid)params.set("destination_place_id",dpid);
+  return "https://www.google.com/maps/dir/?"+params.toString();
+}
+function openTransitMap(originId,destinationId){
+  const events=state.days[selectedDay]||[];
+  const origin=events.find(e=>e.id===originId),destination=events.find(e=>e.id===destinationId);
+  if(!origin||!destination){alert("출발지 또는 도착지를 찾을 수 없습니다.");return}
+  window.open(googleMapsTransitUrl(origin,destination),"_blank","noopener");
+}
+function setTransitMinutes(id,value){
+  const e=(state.days[selectedDay]||[]).find(x=>x.id===id);if(!e)return;
+  e.travelMinutes=Math.max(0,Number(value||0));
+  e.routeCalculated=true;e.routeMode="TRANSIT";e.routeNote="Google Maps 확인값 직접 입력";e.routeError="";
+  reflowDay(selectedDay);saveLocal(true);renderAll();
+}
+
+async function calculateRoutesForDay(){
+  const events=state.days[selectedDay]||[];
+  if(events.length<2){alert("이동 경로를 계산하려면 일정이 2개 이상 필요합니다.");return}
+
+  // 대중교통은 API 계산을 하지 않고 각 일정에서 사용자가 직접 소요시간을 입력합니다.
+  const needsRoutes=events.slice(1).some(e=>e.mode!=="대중교통");
+  if(needsRoutes && (!state.apiKey||!window.google?.maps)){
+    alert("도보/자동차 경로를 계산하려면 먼저 Google Maps API 키를 등록하고 지도가 로드될 때까지 기다려 주세요.");
+    return;
+  }
+
+  const btn=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("이동시간·경로 계산"));
+  if(btn){btn.disabled=true;btn.textContent="계산 중…"}
+
+  try{
+    let Route=null;
+    if(needsRoutes){
+      const routesLib=await google.maps.importLibrary("routes");
+      Route=routesLib.Route;
+    }
+
+    clearRouteLines();
+    let completed=0, transitCount=0, estimated=0;
+
+    for(let i=1;i<events.length;i++){
+      const prev=events[i-1],cur=events[i];
+
+      // 대중교통은 여기서 건드리지 않습니다.
+      // 일정 카드에 표시되는 입력창에 사용자가 분 단위로 직접 입력합니다.
+      if(cur.mode==="대중교통"){
+        cur.routeMode="TRANSIT";
+        cur.routeNote="소요시간 직접 입력";
+        cur.routeError="";
+        cur.routeCalculated=true;
+        cur.travelMinutes=Math.max(0,Number(cur.travelMinutes||0));
+        transitCount++;
+        continue;
+      }
+
+      if(prev.lat==null||prev.lng==null||cur.lat==null||cur.lng==null){
+        const dist=(prev.lat!=null&&cur.lat!=null)?haversine(Number(prev.lat),Number(prev.lng),Number(cur.lat),Number(cur.lng)):0;
+        cur.travelMinutes=dist?Math.max(5,Math.round(dist/20*60)):15;
+        cur.routeNote="좌표 미등록 · 예상 이동시간";
+        cur.routeError="";
+        cur.routeCalculated=true;
+        estimated++;
+        continue;
+      }
+
+      const dist=haversine(Number(prev.lat),Number(prev.lng),Number(cur.lat),Number(cur.lng));
+      const mode=cur.mode==="도보"?"WALK":cur.mode==="자동차"?"DRIVE":(dist<=1.5?"WALK":"DRIVE");
+
+      try{
+        // 기존 Routes API 방식 그대로 사용합니다.
+        const request={
+          origin:new google.maps.LatLng(Number(prev.lat),Number(prev.lng)),
+          destination:new google.maps.LatLng(Number(cur.lat),Number(cur.lng)),
+          travelMode:mode,
+          fields:["durationMillis","distanceMeters","path"]
+        };
+        state.usage.routes=(Number(state.usage.routes)||0)+1;
+        const result=await Route.computeRoutes(request);
+        const route=result.routes?.[0];
+        if(!route)throw new Error("Google Routes가 경로를 반환하지 않았습니다.");
+
+        cur.travelMinutes=Math.max(1,Math.ceil(Number(route.durationMillis||0)/60000));
+        cur.routeDistanceMeters=Number(route.distanceMeters||0);
+        cur.routeMode=mode;
+        cur.routeNote="Google Routes 실제 경로";
+        cur.routeError="";
+        cur.routeCalculated=true;
+
+        if(typeof route.createPolylines==="function"){
+          try{
+            const lines=route.createPolylines({
+              polylineOptions:{strokeColor:"#e11d48",strokeOpacity:0.88,strokeWeight:5,zIndex:20}
+            });
+            lines.forEach(line=>{line.setMap(map);routePolylines.push(line)});
+          }catch(polyErr){
+            console.warn("createPolylines failed; using path fallback",polyErr);
+            if(route.path?.length){
+              const line=new google.maps.Polyline({path:route.path,map,strokeColor:"#e11d48",strokeOpacity:.88,strokeWeight:5,zIndex:20});
+              routePolylines.push(line);
+            }
+          }
+        }else if(route.path?.length){
+          const line=new google.maps.Polyline({path:route.path,map,strokeColor:"#e11d48",strokeOpacity:.88,strokeWeight:5,zIndex:20});
+          routePolylines.push(line);
+        }
+        completed++;
+      }catch(err){
+        // API가 실패해도 '실패' 팝업은 띄우지 않습니다.
+        // 기존처럼 거리 기반 예상시간으로만 대체하고 일정은 정상 진행합니다.
+        console.warn("Google Routes failed; using estimate",err,{from:prev.name,to:cur.name,mode});
+        cur.travelMinutes=Math.max(5,Math.round(dist/(mode==="WALK"?4.5:25)*60));
+        cur.routeMode=mode;
+        cur.routeNote="예상 이동시간";
+        cur.routeError="";
+        cur.routeCalculated=true;
+        estimated++;
+      }
+    }
+
+    routeLineSignature=makeRouteSignature(events);
+    reflowDay(selectedDay);
+    saveLocal(true);
+    renderAll();
+
+    const messages=[];
+    if(completed)messages.push(`실제 경로 ${completed}개`);
+    if(estimated)messages.push(`예상시간 ${estimated}개`);
+    if(transitCount)messages.push(`대중교통 ${transitCount}개 · 직접 입력`);
+    alert(`이동시간 계산 완료\n${messages.join(" · ")}`);
+  }catch(err){
+    // 전체 계산 과정 자체가 예외여도 사용자에게 '실패'라고 표시하지 않고 콘솔에만 기록합니다.
+    console.error("Route calculation error",err);
+    saveLocal(true);
+    renderAll();
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent="🧭 이동시간·경로 계산"}
+  }
+}
+
+function makeRouteSignature(events){
+  return (events||[]).map(e=>[
+    e.id,e.name,e.lat,e.lng,e.mode,e.travelMinutes,e.routeCalculated
+  ].join("|")).join("||");
+}
+function clearRouteLines(){
+  routePolylines.forEach(line=>{try{line.setMap(null)}catch(e){}});
+  routePolylines=[];
+  routeLineSignature="";
+}
+
+function editEvent(id){
+  const e=state.days[selectedDay].find(x=>x.id===id);if(!e)return;
+  document.getElementById("modal").innerHTML=`<h2>일정 수정 ${e.fixed?"🔒":""}</h2><div class="form">
+  <div><label>장소/일정명</label><input id="fName" value="${attr(e.name)}"></div>
+  <div><label>시작 시간</label><input id="fStart" type="time" value="${attr(e.start||"")}"></div>
+  <div><label>체류 시간(분)</label><input id="fDuration" type="number" min="0" value="${Number(e.duration||0)}"></div>
+  <div><label>희망 시작 시간</label><input id="fPreferred" type="time" value="${attr(e.preferredTime||"")}"></div>
+  <div><label>이동 방식</label><select id="fMode"><option>자동</option><option>도보</option><option>대중교통</option><option>자동차</option></select></div>
+  <div class="full"><label>메모</label><textarea id="fNote">${esc(e.note||"")}</textarea></div></div>
+  <div class="notice">장소 간 실제 이동시간은 상단의 ‘이동시간·경로 계산’ 버튼으로 Google Routes에서 계산할 수 있습니다.</div>
+  <div class="modal-actions"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveEvent('${id}')">저장</button></div>`;
+  openModal();document.getElementById("fMode").value=e.mode||"자동";
+}
+function saveEvent(id){const e=state.days[selectedDay].find(x=>x.id===id);if(!e)return;e.name=document.getElementById("fName").value.trim()||e.name;e.start=document.getElementById("fStart").value;e.duration=Number(document.getElementById("fDuration").value||0);e.preferredTime=document.getElementById("fPreferred").value||document.getElementById("fStart").value;e.mode=document.getElementById("fMode").value;e.note=document.getElementById("fNote").value.trim();reflowDay(selectedDay);closeModal();saveLocal(true);renderAll()}
+function addManualEvent(){
+  const id=uid();state.days[selectedDay].push({id,name:"새 일정",address:"",placeId:"",lat:null,lng:null,note:"",duration:60,start:"",fixed:false,system:false,candidateId:null,mode:"자동"});
+  reflowDay(selectedDay);saveLocal(true);renderAll();editEvent(id);
+}
+function openCandidateModal(c=null){
+  document.getElementById("modal").innerHTML=`<h2>${c?"후보지 수정":"후보지 등록"}</h2><div class="form">
+  <div><label>장소명</label><input id="cName" value="${attr(c?.name||"")}"></div><div><label>체류 시간(분)</label><input id="cDuration" type="number" min="0" value="${Number(c?.duration??60)}"></div>
+  <div><label>방문 희망 시간</label><input id="cVisitTime" type="time" value="${attr(c?.visitTime||"")}"></div><div><label>주소</label><input id="cAddress" value="${attr(c?.address||"")}"></div>
+  <div class="full"><label>메모</label><textarea id="cNote">${esc(c?.note||"")}</textarea></div></div>
+  <div class="notice">방문 희망 시간은 목표 시각입니다. 앞 일정과 이동 시간이 더 길면 실제 시작 시간은 뒤로 조정됩니다.</div>
+  <div class="modal-actions"><button onclick="closeModal()">취소</button><button class="primary" onclick="${c?`saveCandidate('${c.id}')`:"saveNewCandidate()"}">저장</button></div>`;
+  openModal();
+}
+function saveNewCandidate(){addCandidateFromPlace({name:document.getElementById("cName").value.trim(),address:document.getElementById("cAddress").value.trim(),note:document.getElementById("cNote").value.trim(),duration:Number(document.getElementById("cDuration").value||60),visitTime:document.getElementById("cVisitTime").value});closeModal();saveLocal(true);renderAll()}
+
+function editCandidate(id){const c=state.candidates.find(x=>x.id===id);if(c)openCandidateModal(c)}
+function saveCandidate(id){const c=state.candidates.find(x=>x.id===id);if(!c)return;c.name=document.getElementById("cName").value.trim()||c.name;c.address=document.getElementById("cAddress").value.trim();c.note=document.getElementById("cNote").value.trim();c.duration=Number(document.getElementById("cDuration").value||60);c.visitTime=document.getElementById("cVisitTime").value;closeModal();saveLocal(true);renderAll()}
+function removeCandidate(id){if(confirm("후보지를 삭제할까요?")){state.candidates=state.candidates.filter(c=>c.id!==id);saveLocal(true);renderAll()}}
+async function searchPlace(){
+  const q=document.getElementById("searchInput").value.trim();if(!q)return;
+  if(!state.apiKey){document.getElementById("searchResults").innerHTML='<div class="notice">Google Maps API 키를 먼저 설정하세요. 키가 없어도 후보지를 직접 등록할 수 있습니다.</div>';return}
+  document.getElementById("searchResults").innerHTML='<div class="small">검색 중…</div>';state.usage.places++;
+  try{
+    const r=await fetch("https://places.googleapis.com/v1/places:searchText",{method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":state.apiKey,"X-Goog-FieldMask":"places.id,places.displayName,places.formattedAddress,places.location"},body:JSON.stringify({textQuery:q,languageCode:"ko",maxResultCount:5})});
+    const data=await r.json();if(!r.ok)throw new Error(data.error?.message||"Places API 오류");
+    const places=data.places||[];const el=document.getElementById("searchResults");
+    if(!places.length){el.innerHTML='<div class="empty">검색 결과가 없습니다.</div>';return}
+    el.innerHTML=places.map((p,i)=>`<div class="result" onclick='selectSearchPlace(${JSON.stringify(p).replace(/'/g,"&#39;")})'><b>${esc(p.displayName?.text||"이름 없음")}</b><div class="small">${esc(p.formattedAddress||"")}</div></div>`).join("");
+    saveLocal(true);
+  }catch(e){document.getElementById("searchResults").innerHTML=`<div class="notice">검색 실패: ${esc(e.message)}</div>`}
+}
+function selectSearchPlace(p){
+  const c=addCandidateFromPlace({name:p.displayName?.text||"이름 없음",address:p.formattedAddress||"",placeId:p.id||"",lat:p.location?.latitude,lng:p.location?.longitude,duration:60,note:"Google Places에서 검색한 장소"});
+  document.getElementById("searchResults").innerHTML=c?'<div class="notice">후보지에 추가했습니다. 왼쪽 후보지를 원하는 DAY로 드래그하세요.</div>':'<div class="notice">이미 후보지에 등록된 장소입니다.</div>';
+  saveLocal(true);renderCandidates();drawMap(state.days[selectedDay]);
+}
+function openApiModal(){
+  const modal=document.getElementById("modal");
+  const overlay=document.getElementById("modalOverlay");
+  if(!modal || !overlay){alert("API 설정 창을 열 수 없습니다. 페이지를 새로고침해 주세요.");return;}
+  modal.innerHTML=`<h2>Google Maps API 설정</h2><div class="form">
+  <div class="full"><label>API Key</label><input id="apiKeyInput" type="password" value="${attr(state.apiKey||"")}" placeholder="AIza..."></div>
+  </div>
+  <div class="notice">필요 API: Maps JavaScript API, Places API (New), Routes API.
+  <br>※ 도보/자동차 Routes API가 권한 문제로 실패할 경우를 대비해 Directions API (Legacy)를 보조 경로로 사용할 수 있습니다. 브라우저에 저장되므로 개인용으로 사용하고 API 키에는 HTTP referrer 제한을 설정하는 것을 권장합니다.</div>
+  <div class="notice">앱 사용량: Maps ${state.usage.maps||0} · Places ${state.usage.places||0} · Routes ${state.usage.routes||0}<br>※ 이 숫자는 앱 내부 추정 카운터이며 Google Cloud의 실제 청구량과 동일하지 않습니다.</div>
+  <div class="modal-actions"><button class="danger" onclick="clearApi()">키 삭제</button><button onclick="closeModal()">취소</button><button class="primary" onclick="saveApi()">저장</button></div>`;
+  overlay.style.display="flex";
+}
+function saveApi(){state.apiKey=document.getElementById("apiKeyInput").value.trim();saveLocal(true);closeModal();updateApiStatus();loadGoogle();renderAll()}
+function clearApi(){state.apiKey="";saveLocal(true);closeModal();updateApiStatus();document.getElementById("mapPlaceholder").style.display="flex";document.getElementById("map").innerHTML=""}
+function updateApiStatus(){document.getElementById("apiStatus").textContent=state.apiKey?"API 키 설정됨 · 검색 가능":"API 키 미설정 · 직접 등록 가능"}
+function loadGoogle(){
+  if(!state.apiKey)return;
+  if(window.google?.maps){initMap();return}
+  const s=document.createElement("script");s.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(state.apiKey)+"&libraries=routes&callback=initMap";s.async=true;s.defer=true;window.initMap=initMap;document.head.appendChild(s);
+}
+function initMap(){
+  if(!window.google?.maps)return;
+  document.getElementById("mapPlaceholder").style.display="none";
+  map=new google.maps.Map(document.getElementById("map"),{center:{lat:43.06,lng:141.35},zoom:13,mapTypeControl:true,streetViewControl:true,gestureHandling:"greedy"});geocoder=new google.maps.Geocoder();
+  state.usage.maps++;drawMap(state.days[selectedDay]);saveLocal(true);
+}
+function setMapRegion(region){mapRegion=region;drawMap(state.days[selectedDay]||[]);fitMap()}
+function drawMap(events){
+  if(!map||!window.google?.maps)return;
+  const currentRouteSignature=makeRouteSignature(events||[]);
+  if(routePolylines.length && routeLineSignature!==currentRouteSignature){clearRouteLines();}
+  // 이전 렌더의 마커만 제거하고, 일정 마커와 후보지 마커는 각각 새로 생성합니다.
+  mapMarkers.forEach(marker=>marker.setMap(null));
+  mapMarkers=[];
+  const catalogByName=new Map(LOCATION_CATALOG.map(place=>[String(place.name).trim(),place]));
+  const scheduled=(events||[]).map((item,index)=>({item,index,kind:"일정"}));
+  const candidates=(state.candidates||[]).map((item,index)=>({item,index,kind:"후보지"}));
+  const all=[...scheduled,...candidates];
+  const bounds=new google.maps.LatLngBounds();
+  let markerCount=0;
+
+  all.forEach(entry=>{
+    const item=entry.item;
+    const region=getPlaceRegion(item);
+    if(mapRegion!=="all"&&region!==mapRegion)return;
+    // 과거 저장 데이터에 좌표/지역 필드가 빠져 있어도 장소 카탈로그의 값을 보완합니다.
+    const known=findCatalogPlace(item)||catalogByName.get(String(item.name||"").trim());
+    const lat=isJapanCoordinate(item.lat,item.lng)?item.lat:known?.lat;
+    const lng=isJapanCoordinate(item.lat,item.lng)?item.lng:known?.lng;
+    if(!isJapanCoordinate(lat,lng))return;
+    const position={lat:Number(lat),lng:Number(lng)};
+    const isEvent=entry.kind==="일정";
+    const marker=new google.maps.Marker({
+      map,
+      position,
+      title:`${entry.kind}: ${item.name||"장소"}`,
+      label:isEvent?{text:String(entry.index+1),color:"#ffffff",fontWeight:"700"}:{text:"후보",color:"#1d4ed8"},
+      icon:isEvent?{path:google.maps.SymbolPath.CIRCLE,scale:12,fillColor:"#e11d48",fillOpacity:1,strokeColor:"#ffffff",strokeWeight:2}:{path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:"#2563eb",fillOpacity:1,strokeColor:"#ffffff",strokeWeight:2},
+      zIndex:isEvent?google.maps.Marker.MAX_ZINDEX+entry.index+1:undefined
+    });
+    mapMarkers.push(marker);
+    bounds.extend(position);
+    markerCount++;
+  });
+  if(markerCount){map.fitBounds(bounds);if(markerCount===1)map.setZoom(15);}
+
+  // 좌표가 없는 장소만 지오코딩 큐에 넣습니다. 이미 처리 중인 장소는 중복 등록하지 않습니다.
+  if(geocoder){
+    all.forEach(({item})=>{
+      const known=findCatalogPlace(item)||catalogByName.get(String(item.name||"").trim());
+      if(known&&!isJapanCoordinate(item.lat,item.lng)){item.lat=known.lat;item.lng=known.lng;item.region=known.region;item.address=item.address||known.address;}
+      if((item.lat==null||item.lng==null)&&item.address&&!item._geocoding&&!item._geoQueued){item._geoQueued=true;geocodeQueue.push(item);}
+    });
+    processGeocodeQueue();
+  }
+}
+function processGeocodeQueue(){
+  if(!geocoder||geocodeRunning||!geocodeQueue.length)return;
+  geocodeRunning=true;
+  const item=geocodeQueue.shift();item._geoQueued=false;item._geocoding=true;
+  geocoder.geocode({address:item.address,componentRestrictions:{country:"JP"}},(results,status)=>{
+    item._geocoding=false;geocodeRunning=false;
+    if(status==="OK"&&results&&results[0]){
+      const result=results[0],loc=result.geometry.location;
+      const foundLat=loc.lat(),foundLng=loc.lng();
+      if(!isJapanCoordinate(foundLat,foundLng)){item.lat=null;item.lng=null;item.geoStatus="일본 외 결과 거부";saveLocal(true);if(geocodeQueue.length)setTimeout(processGeocodeQueue,250);return;}
+      item.lat=foundLat;item.lng=foundLng;item.geocodedAddress=result.formatted_address||item.address;
+      item.googlePlaceId=result.place_id||"";item.geoStatus="OK";
+      saveLocal(true);drawMap(state.days[selectedDay]||[]);
+    } else {item.geoStatus=status||"NOT_FOUND";item._geoQueued=false;saveLocal(true)}
+    if(geocodeQueue.length)setTimeout(processGeocodeQueue,250);
+  });
+}
+function fitMap(){
+  if(!map||!window.google)return;
+  const all=[...(state.days[selectedDay]||[]),...(state.candidates||[])];
+  const chosen=all.filter(e=>mapRegion==="all"||getPlaceRegion(e)===mapRegion);
+  const b=new google.maps.LatLngBounds();let ok=false;
+  chosen.forEach(e=>{const known=findCatalogPlace(e);const lat=isJapanCoordinate(e.lat,e.lng)?e.lat:known?.lat;const lng=isJapanCoordinate(e.lat,e.lng)?e.lng:known?.lng;if(isJapanCoordinate(lat,lng)){b.extend({lat:Number(lat),lng:Number(lng)});ok=true}});
+  if(ok){map.fitBounds(b);if(chosen.filter(e=>e.lat!=null&&e.lng!=null).length===1)map.setZoom(15)}
+  const regionViews={otaru:{center:{lat:43.195,lng:140.997},zoom:14},airport:{center:{lat:42.7752,lng:141.6923},zoom:13},sapporo:{center:{lat:43.061,lng:141.35},zoom:13}};
+  if(regionViews[mapRegion]){map.setCenter(regionViews[mapRegion].center);map.setZoom(regionViews[mapRegion].zoom);}
+}
+function reloadMap(){if(state.apiKey){loadGoogle();}else alert("API 키를 먼저 설정하세요.")}
+function saveLocal(silent=false){
+  state.tripName=document.getElementById("tripName").value;state.startDate=document.getElementById("startDate").value;state.people=Number(document.getElementById("people").value||4);
+  localStorage.setItem("japanPlannerFinal",JSON.stringify(state));if(!silent)alert("저장했습니다.");
+}
+function exportJson(){saveLocal(true);const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="japan-travel-planner-backup.json";a.click();URL.revokeObjectURL(a.href)}
+function importJson(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);saveLocal(true);renderAll();updateApiStatus();loadGoogle();alert("복원했습니다.")}catch(e){alert("백업 파일을 읽을 수 없습니다.")}};r.readAsText(f);ev.target.value=""}
+function openModal(){document.getElementById("modalOverlay").style.display="flex"}function closeModal(){document.getElementById("modalOverlay").style.display="none"}
+function toMin(t){const [h,m]=String(t||"0:0").split(":").map(Number);return h*60+m}
+function minToTime(n){n=((Math.round(n)%1440)+1440)%1440;return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
+function dayDate(d){if(!state.startDate)return "";const x=new Date(state.startDate+"T00:00:00");x.setDate(x.getDate()+d-1);return x.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})}
+function haversine(a,b,c,d){const R=6371,rad=Math.PI/180,A=(b-d)*rad,C=(a-c)*rad;return 2*R*Math.asin(Math.sqrt(Math.sin(C/2)**2+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(A/2)**2))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function attr(s){return esc(s).replace(/"/g,"&quot;")}
+window.addEventListener("beforeunload",()=>saveLocal(true));
+const apiButton=document.getElementById("apiBtn");
+if(apiButton){
+  apiButton.type="button";
+  apiButton.onclick=function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    openApiModal();
+  };
+}
+defaultState();init();
+</script>
+</body>
+</html>
